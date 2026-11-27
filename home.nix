@@ -1,5 +1,7 @@
 {
   pkgs,
+  inputs,
+  system,
   ...
 }:
 {
@@ -60,8 +62,8 @@
     ## Editor
     zed-editor
     vscode
-    antigravity-cli
-    antigravity-ide
+    inputs.antigravity-nix.packages.${system}.google-antigravity-cli
+    inputs.antigravity-nix.packages.${system}.google-antigravity-ide
 
     ## vscode
     ripgrep # for Todo-Tree vscode extenstion
