@@ -1,8 +1,8 @@
 {
-      services.ollama={
-          enable = true;
-          environmentVariables = { 
-            OLLAMA_ORIGINS="*";
-          };
-        };
+  services.ollama = {
+    enable = true;
+    environmentVariables = {
+      OLLAMA_ORIGINS = "*";
+    };
+  };
 }
