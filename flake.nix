@@ -41,26 +41,56 @@
         inherit inputs;
       };
 
-      # For NixOS
-      specialArgs = {
-        inherit system;
-        inherit inputs;
-      };
+  # For NixOS
+  specialArgs = {
+    inherit system;
+    inherit inputs;
+  };
 
-    in
-    {
+  swigWrapped = nixpkgs.legacyPackages.${system}.writeShellScriptBin "swig" ''
+    ${nixpkgs.legacyPackages.${system}.swig}/bin/swig "$@"
+    out=""
+    i=0
+    for arg in "$@"; do
+      if [ "$prev" = "-o" ]; then out="$arg"; fi
+      prev="$arg"
+    done
+    if [ -n "$out" ] && [ -f "$out" ]; then
+      ${nixpkgs.legacyPackages.${system}.gnused}/bin/sed -i 's/PyInt_FromLong/PyLong_FromLong/g' "$out"
+    fi
+  '';
 
-      nixosConfigurations.default = nixpkgs.lib.nixosSystem {
-        inherit specialArgs;
-        modules = [
-          ./configuration.nix
+  pkgs = import nixpkgs {
+    inherit system;
+    config.allowUnfree = true;
+    overlays = [
+      (final: prev: {
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (python-final: python-prev: {
+            pykcs11 = python-prev.pykcs11.overridePythonAttrs (old: {
+              nativeBuildInputs = [ swigWrapped ];
+              postPatch = old.postPatch or "";
+            });
+          })
         ];
-      };
+      })
+    ];
+  };
 
-      homeConfigurations."officialrajdeepsingh@nixos" = home-manager.lib.homeManagerConfiguration {
-        pkgs = nixpkgs.legacyPackages.${system};
-        modules = [
-          nvf.homeManagerModules.default # <- this imports the home-manager module that provides the options
+in
+{
+
+  nixosConfigurations.default = nixpkgs.lib.nixosSystem {
+    inherit specialArgs;
+    modules = [
+      ./configuration.nix
+    ];
+  };
+
+  homeConfigurations."officialrajdeepsingh@nixos" = home-manager.lib.homeManagerConfiguration {
+    pkgs = pkgs;
+    modules = [
+          nvf.homeModules.default # <- this imports the home-manager module that provides the options
           ./home.nix
         ];
         inherit extraSpecialArgs; # Ensure inputs is passed
